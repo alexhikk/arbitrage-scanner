@@ -4,6 +4,7 @@ from rate_limiter import RateLimiter
 
 BASE = "https://api.bybit.com/v5/market"
 PARAMS = {"category": "linear"}
+SPOT_PARAMS = {"category": "spot"}
 
 # Limit to ~1 request every 3 seconds to avoid overloading the exchange
 _rate_limiter = RateLimiter(interval_seconds=3.0)
@@ -12,6 +13,16 @@ _rate_limiter = RateLimiter(interval_seconds=3.0)
 def _get(path, **params):
     _rate_limiter.wait()
     return requests.get(f"{BASE}/{path}", params={**PARAMS, **params}, timeout=5).json()
+
+
+def _get_spot(path, **params):
+    _rate_limiter.wait()
+
+    return requests.get(
+        f"{BASE}/{path}",
+        params={**SPOT_PARAMS, **params},
+        timeout=5
+    ).json()
 
 
 def get_orderbooks():
@@ -51,7 +62,37 @@ def get_instruments():
     }
 
 
+def get_spot_orderbooks():
+    books = {}
+
+    response = _get_spot("tickers")
+
+    for item in response["result"]["list"]:
+
+        symbol = item["symbol"]
+
+        if not symbol.endswith("USDT"):
+            continue
+
+        bid = item.get("bid1Price")
+        ask = item.get("ask1Price")
+
+        if not bid or not ask:
+            continue
+
+        books[symbol] = {
+            "bid": float(bid),
+            "ask": float(ask),
+            "bid_size": float(item.get("bid1Size", 0) or 0),
+            "ask_size": float(item.get("ask1Size", 0) or 0),
+        }
+
+    return books
+
+
 if __name__ == "__main__":
-    instruments = get_instruments()
-    print(f"Найдено пар: {len(instruments)}")
-    print(list(instruments.keys())[:20])
+
+    spot = get_spot_orderbooks()
+
+    print(f"Bybit Spot пар: {len(spot)}")
+    print(list(spot.items())[:5])
