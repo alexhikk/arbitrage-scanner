@@ -1,6 +1,7 @@
 import requests
 import time
 
+from core.exchange import Exchange
 from rate_limiter import RateLimiter
 
 BASE = "https://contract.mexc.com/api/v1/contract"
@@ -50,7 +51,6 @@ def _get(path):
 
     return []
 
-
 def _get_spot(path):
 
     url = f"{SPOT_BASE}/{path}"
@@ -91,65 +91,68 @@ def _get_spot(path):
 
     return []
 
-
 def _norm(symbol):
     return symbol.replace("_", "")
 
-
-def get_orderbooks():
-    return {
-        _norm(item["symbol"]): {
-            "bid": float(item["bid1"]),
-            "ask": float(item["ask1"]),
-            "bid_size": float(item.get("bid1Vol", 0)),
-            "ask_size": float(item.get("ask1Vol", 0)),
-        }
-        for item in _get("ticker")
-        if _norm(item["symbol"]).endswith("USDT")
-        and item.get("bid1") and item.get("ask1")
-        and item["bid1"] > 0 and item["ask1"] > 0
-    }
+class Mexc(Exchange):
+    
+    name = "MEXC"
 
 
-def get_instruments():
-    return {
-        f"{item['baseCoin']}_USDT": {
-            "symbol": _norm(item["symbol"]),
-            "base": item["baseCoin"],
-        }
-        for item in _get("detail")
-        if item.get("quoteCoin") == "USDT"
-    }
-
-
-def get_spot_orderbooks():
-    books = {}
-
-    for item in _get_spot("ticker/bookTicker"):
-
-        symbol = item["symbol"]
-
-        if not symbol.endswith("USDT"):
-            continue
-
-        bid = item.get("bidPrice")
-        ask = item.get("askPrice")
-
-        if not bid or not ask:
-            continue
-
-        books[symbol] = {
-            "bid": float(bid),
-            "ask": float(ask),
-            "bid_size": float(item.get("bidQty", 0)),
-            "ask_size": float(item.get("askQty", 0)),
+    def get_orderbooks(self):
+        return {
+            _norm(item["symbol"]): {
+                "bid": float(item["bid1"]),
+                "ask": float(item["ask1"]),
+                "bid_size": float(item.get("bid1Vol", 0)),
+                "ask_size": float(item.get("ask1Vol", 0)),
+            }
+            for item in _get("ticker")
+            if _norm(item["symbol"]).endswith("USDT")
+            and item.get("bid1") and item.get("ask1")
+            and item["bid1"] > 0 and item["ask1"] > 0
         }
 
-    return books
+    def get_instruments(self):
+        return {
+            f"{item['baseCoin']}_USDT": {
+                "symbol": _norm(item["symbol"]),
+                "base": item["baseCoin"],
+            }
+            for item in _get("detail")
+            if item.get("quoteCoin") == "USDT"
+        }
+
+    def get_spot_orderbooks(self):
+        books = {}
+
+        for item in _get_spot("ticker/bookTicker"):
+
+            symbol = item["symbol"]
+
+            if not symbol.endswith("USDT"):
+                continue
+
+            bid = item.get("bidPrice")
+            ask = item.get("askPrice")
+
+            if not bid or not ask:
+                continue
+
+            books[symbol] = {
+                "bid": float(bid),
+                "ask": float(ask),
+                "bid_size": float(item.get("bidQty", 0)),
+                "ask_size": float(item.get("askQty", 0)),
+            }
+
+        return books
 
 if __name__ == "__main__":
 
-    spot = get_spot_orderbooks()
+    exchange = Mexc()
+
+    spot = exchange.get_spot_orderbooks()
 
     print(f"Spot пар: {len(spot)}")
     print(list(spot.items())[:5])

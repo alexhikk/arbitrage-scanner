@@ -1,5 +1,6 @@
 import requests
 
+from core.exchange import Exchange
 from rate_limiter import RateLimiter
 
 BASE = "https://api.bybit.com/v5/market"
@@ -9,11 +10,9 @@ SPOT_PARAMS = {"category": "spot"}
 # Limit to ~1 request every 3 seconds to avoid overloading the exchange
 _rate_limiter = RateLimiter(interval_seconds=3.0)
 
-
 def _get(path, **params):
     _rate_limiter.wait()
     return requests.get(f"{BASE}/{path}", params={**PARAMS, **params}, timeout=5).json()
-
 
 def _get_spot(path, **params):
     _rate_limiter.wait()
@@ -24,35 +23,37 @@ def _get_spot(path, **params):
         timeout=5
     ).json()
 
+class Bybit(Exchange):
 
-def get_orderbooks():
-    books = {}
+    name = "Bybit"
 
-    for item in _get("tickers")["result"]["list"]:
-        if not item["symbol"].endswith("USDT"):
-            continue
+    def get_orderbooks(self):
+        books = {}
 
-        bid = item.get("bid1Price")
-        ask = item.get("ask1Price")
+        for item in _get("tickers")["result"]["list"]:
+            if not item["symbol"].endswith("USDT"):
+                continue
 
-        if not bid or not ask:
-            continue
+            bid = item.get("bid1Price")
+            ask = item.get("ask1Price")
 
-        try:
-            books[item["symbol"]] = {
-                "bid": float(bid),
-                "ask": float(ask),
-                "bid_size": float(item.get("bid1Size", 0) or 0),
-                "ask_size": float(item.get("ask1Size", 0) or 0),
-            }
-        except ValueError:
-            continue
+            if not bid or not ask:
+                continue
 
-    return books
+            try:
+                books[item["symbol"]] = {
+                    "bid": float(bid),
+                    "ask": float(ask),
+                    "bid_size": float(item.get("bid1Size", 0) or 0),
+                    "ask_size": float(item.get("ask1Size", 0) or 0),
+                }
+            except ValueError:
+                continue
 
+        return books
 
-def get_instruments():
-    return {
+    def get_instruments(self):
+        return {
         f"{item['baseCoin']}_USDT": {
             "symbol": item["symbol"],
             "base": item["baseCoin"],
@@ -61,38 +62,38 @@ def get_instruments():
         if item["quoteCoin"] == "USDT"
     }
 
+    def get_spot_orderbooks(self):
+        books = {}
 
-def get_spot_orderbooks():
-    books = {}
+        response = _get_spot("tickers")
 
-    response = _get_spot("tickers")
+        for item in response["result"]["list"]:
 
-    for item in response["result"]["list"]:
+            symbol = item["symbol"]
 
-        symbol = item["symbol"]
+            if not symbol.endswith("USDT"):
+                continue
 
-        if not symbol.endswith("USDT"):
-            continue
+            bid = item.get("bid1Price")
+            ask = item.get("ask1Price")
 
-        bid = item.get("bid1Price")
-        ask = item.get("ask1Price")
+            if not bid or not ask:
+                continue
 
-        if not bid or not ask:
-            continue
+            books[symbol] = {
+                "bid": float(bid),
+                "ask": float(ask),
+                "bid_size": float(item.get("bid1Size", 0) or 0),
+                "ask_size": float(item.get("ask1Size", 0) or 0),
+            }
 
-        books[symbol] = {
-            "bid": float(bid),
-            "ask": float(ask),
-            "bid_size": float(item.get("bid1Size", 0) or 0),
-            "ask_size": float(item.get("ask1Size", 0) or 0),
-        }
-
-    return books
-
+        return books
 
 if __name__ == "__main__":
 
-    spot = get_spot_orderbooks()
+    exchange = Bybit()
+
+    spot = exchange.get_spot_orderbooks()
 
     print(f"Bybit Spot пар: {len(spot)}")
     print(list(spot.items())[:5])

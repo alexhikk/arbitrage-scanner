@@ -4,7 +4,8 @@ from core.spreads import (
     find_spreads,
     find_mexc_spot_perp_spreads,
     find_bybit_spot_perp_spreads,
-    find_cross_spot_perp_spreads
+    find_cross_spot_perp_spreads,
+    find_exchange_spreads
 )
 
 from config import TOP_N
@@ -12,13 +13,13 @@ from config import TOP_N
 def main():
     markets = load_markets()
 
-    bybit_prices = markets["bybit"]["futures"]
-    bybit_spot_prices = markets["bybit"]["spot"]
-    bybit_inst = markets["bybit"]["instruments"]
+    bybit_prices = markets["Bybit"]["futures"]
+    bybit_spot_prices = markets["Bybit"]["spot"]
+    bybit_inst = markets["Bybit"]["instruments"]
 
-    mexc_prices = markets["mexc"]["futures"]
-    mexc_spot_prices = markets["mexc"]["spot"]
-    mexc_inst = markets["mexc"]["instruments"]
+    mexc_prices = markets["MEXC"]["futures"]
+    mexc_spot_prices = markets["MEXC"]["spot"]
+    mexc_inst = markets["MEXC"]["instruments"]
     print("Загрузка завершена")
 
     common = set(bybit_inst) & set(mexc_inst)
@@ -26,7 +27,7 @@ def main():
     print(f"MEXC prices: {len(mexc_prices)}")
     print(f"Общих инструментов: {len(common)}")
 
-    spreads = find_spreads(bybit_prices, mexc_prices, bybit_inst, mexc_inst)
+    spreads = find_exchange_spreads(markets)
 
     print(f"Найдено: {len(spreads)}")
     print("Топ возможностей:\n")

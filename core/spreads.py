@@ -237,6 +237,7 @@ def make_tradingview_link(buy_exchange, sell_exchange, symbol):
     )
 
 def make_mexc_spot_perp_tradingview_link(symbol):
+
     symbol_clean = symbol.replace("_", "")
 
     formula = (
@@ -247,4 +248,69 @@ def make_mexc_spot_perp_tradingview_link(symbol):
     return (
         "https://www.tradingview.com/chart/?symbol="
         + formula.replace(":", "%3A").replace("/", "%2F")
+    )
+
+def find_exchange_spreads(markets):
+    spreads = []
+
+    exchanges = list(markets.keys())
+
+    for buy_exchange in exchanges:
+        for sell_exchange in exchanges:
+
+            if buy_exchange == sell_exchange:
+                continue
+
+            buy_market = markets[buy_exchange]["futures"]
+            sell_market = markets[sell_exchange]["futures"]
+
+            common = set(buy_market) & set(sell_market)
+
+            for symbol in common:
+
+                buy_data = buy_market[symbol]
+                sell_data = sell_market[symbol]
+
+                spread = calc_spread(
+                    buy_data["ask"],
+                    sell_data["bid"]
+                )
+
+                if THRESHOLD < spread <= MAX_SPREAD:
+
+                    spreads.append({
+                        "coin": symbol,
+
+                        "buy_exchange": buy_exchange,
+                        "sell_exchange": sell_exchange,
+
+                        "buy_market": "F",
+                        "sell_market": "F",
+
+                        "spread": spread,
+
+                        "buy": buy_data["ask"],
+                        "sell": sell_data["bid"],
+
+                        "buy_link": make_exchange_link(
+                            buy_exchange,
+                            symbol
+                        ),
+
+                        "sell_link": make_exchange_link(
+                            sell_exchange,
+                            symbol
+                        ),
+
+                        "tradingview_link": make_tradingview_link(
+                            buy_exchange,
+                            sell_exchange,
+                            symbol
+                        )
+                    })
+
+    return sorted(
+        spreads,
+        key=lambda x: x["spread"],
+        reverse=True
     )
