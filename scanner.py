@@ -18,8 +18,7 @@ from exchanges.cex.mexc import (
     get_instruments as mexc_instruments
 )
 
-
-TOP_N = 30
+from config import TOP_N
 
 
 

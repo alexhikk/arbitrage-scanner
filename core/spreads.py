@@ -1,7 +1,9 @@
-THRESHOLD = 0.5
-MAX_SPREAD = 20
-MARKET_FUTURES = "F"
-MARKET_SPOT = "S"
+from config import (
+    THRESHOLD,
+    MAX_SPREAD,
+    MARKET_FUTURES,
+    MARKET_SPOT
+)
 
 def calc_spread(buy, sell):
     return (sell - buy) / buy * 100
