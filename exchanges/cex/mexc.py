@@ -154,8 +154,9 @@ class Mexc(Exchange):
     def spot_link(self, symbol):
         return f"https://www.mexc.com/exchange/{symbol}"
 
-    def tradingview_symbol(self, symbol):
-        return f"MEXC:{symbol.replace('_', '')}.P"
+    def tradingview_symbol(self, symbol, is_spot=False):
+        suffix = "" if is_spot else ".P"
+        return f"MEXC:{symbol.replace('_', '')}{suffix}"
     
 if __name__ == "__main__":
 

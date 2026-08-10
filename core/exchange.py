@@ -25,5 +25,5 @@ class Exchange(ABC):
         pass
 
     @abstractmethod
-    def tradingview_symbol(self, symbol):
+    def tradingview_symbol(self, symbol, is_spot=False):
         pass

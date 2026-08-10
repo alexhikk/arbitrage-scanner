@@ -6,7 +6,7 @@ from core.spreads import (
     find_cross_spot_perp_spreads
 )
 
-from config import TOP_N
+from config import TOP_N, SHOW_CROSS_SPOT_PERP
 
 def main():
 
@@ -31,8 +31,6 @@ def main():
 
     internal_spot_perp = find_internal_spot_perp_spreads(markets)
 
-    cross_spot_perp = find_cross_spot_perp_spreads(markets)
-
     print(f"\nНайдено Internal Spot-Perp: {len(internal_spot_perp)}")
     print("Топ возможностей:\n")
 
@@ -46,6 +44,25 @@ def main():
             f"SELL: {item['sell_link']}\n"
             f"TV: {item['tradingview_link']}\n"
         )
+
+
+    if SHOW_CROSS_SPOT_PERP:
+        cross_spot_perp = find_cross_spot_perp_spreads(markets)
+
+        print(f"\nНайдено Cross Spot-Perp: {len(cross_spot_perp)}")
+        print("Топ возможностей:\n")
+
+        for item in cross_spot_perp[:TOP_N]:
+            print(
+                f"{item['coin']} | "
+                f"SPOT BUY: {item['buy_exchange'].name} -> "
+                f"PERP SELL: {item['sell_exchange'].name} | "
+                f"Spread: {item['spread']:.3f}%\n"
+                f"BUY: {item['buy_link']}\n"
+                f"SELL: {item['sell_link']}\n"
+                f"TV: {item['tradingview_link']}\n"
+            )
+
 
 if __name__ == "__main__":
     main()

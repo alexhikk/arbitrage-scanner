@@ -2,14 +2,14 @@ from concurrent.futures import ThreadPoolExecutor
 
 from core.registry import EXCHANGES
 
-def safe_fetch(fn):
+def safe_fetch(exchange, fn):
     try:
         result = fn()
-        print(f"{fn.__name__}: OK")
+        print(f"{exchange.name}.{fn.__name__}: OK")
         return result
 
     except Exception as e:
-        print(f"{fn.__name__}: ERROR {e}")
+        print(f"{exchange.name}.{fn.__name__}: ERROR {e}")
         return {}
 
 def load_markets():
@@ -51,7 +51,7 @@ def load_markets():
             lambda item: (
                 item[0],
                 item[1],
-                safe_fetch(item[2])
+                safe_fetch(item[0], item[2])
             ),
             tasks
         )

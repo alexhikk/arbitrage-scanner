@@ -95,8 +95,9 @@ class Bybit(Exchange):
     def spot_link(self, symbol):
         return f"https://www.bybit.com/trade/spot/{symbol}"
 
-    def tradingview_symbol(self, symbol):
-        return f"Bybit:{symbol.replace('_', '')}.P"
+    def tradingview_symbol(self, symbol, is_spot=False):
+        suffix = "" if is_spot else ".P"
+        return f"Bybit:{symbol.replace('_', '')}{suffix}"
 
 if __name__ == "__main__":
 
