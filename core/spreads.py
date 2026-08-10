@@ -223,12 +223,15 @@ def make_exchange_link(exchange, symbol):
 
     return ""
 
-def make_tradingview_link(buy_exchange, sell_exchange, symbol):
-    symbol_clean = symbol.replace("_", "")
+def make_tradingview_link(
+    buy_exchange,
+    sell_exchange,
+    symbol
+):
 
     formula = (
-        f"{sell_exchange}:{symbol_clean}.P/"
-        f"{buy_exchange}:{symbol_clean}.P"
+        f"{sell_exchange.tradingview_symbol(symbol)}/"
+        f"{buy_exchange.tradingview_symbol(symbol)}"
     )
 
     return (
@@ -308,6 +311,132 @@ def find_exchange_spreads(markets):
                             symbol
                         )
                     })
+
+    return sorted(
+        spreads,
+        key=lambda x: x["spread"],
+        reverse=True
+    )
+
+def find_internal_spot_perp_spreads(markets):
+
+    spreads = []
+
+    for exchange, data in markets.items():
+
+        spot = data["spot"]
+        futures = data["futures"]
+
+        common = set(spot) & set(futures)
+
+        for symbol in common:
+
+            spot_data = spot[symbol]
+            futures_data = futures[symbol]
+
+            spread = calc_spread(
+                spot_data["ask"],
+                futures_data["bid"]
+            )
+
+            if THRESHOLD < spread <= MAX_SPREAD:
+
+                spreads.append({
+
+                    "coin": symbol,
+
+                    "buy_exchange": exchange,
+                    "sell_exchange": exchange,
+
+                    "buy_market": "S",
+                    "sell_market": "F",
+
+                    "spread": spread,
+
+                    "buy": spot_data["ask"],
+                    "sell": futures_data["bid"],
+
+                    "buy_link": exchange.spot_link(symbol),
+                    "sell_link": exchange.futures_link(symbol),
+
+                    "tradingview_link": make_tradingview_link(
+                        exchange,
+                        exchange,
+                        symbol
+                    )
+                })
+
+
+    return sorted(
+        spreads,
+        key=lambda x: x["spread"],
+        reverse=True
+    )
+
+def find_cross_spot_perp_spreads(markets):
+
+    spreads = []
+
+    exchanges = list(markets.keys())
+
+
+    for buy_exchange in exchanges:
+
+        for sell_exchange in exchanges:
+
+
+            if buy_exchange == sell_exchange:
+                continue
+
+
+            spot = markets[buy_exchange]["spot"]
+            futures = markets[sell_exchange]["futures"]
+
+
+            common = set(spot) & set(futures)
+
+
+            for symbol in common:
+
+                spot_data = spot[symbol]
+                futures_data = futures[symbol]
+
+
+                spread = calc_spread(
+                    spot_data["ask"],
+                    futures_data["bid"]
+                )
+
+
+                if THRESHOLD < spread <= MAX_SPREAD:
+
+
+                    spreads.append({
+
+                        "coin": symbol,
+
+                        "buy_exchange": buy_exchange,
+                        "sell_exchange": sell_exchange,
+
+                        "buy_market": "S",
+                        "sell_market": "F",
+
+                        "spread": spread,
+
+                        "buy": spot_data["ask"],
+                        "sell": futures_data["bid"],
+
+                        "buy_link": buy_exchange.spot_link(symbol),
+
+                        "sell_link": sell_exchange.futures_link(symbol),
+
+                        "tradingview_link": make_tradingview_link(
+                            sell_exchange,
+                            buy_exchange,
+                            symbol
+                        )
+                    })
+
 
     return sorted(
         spreads,

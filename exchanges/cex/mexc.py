@@ -148,6 +148,15 @@ class Mexc(Exchange):
 
         return books
 
+    def futures_link(self, symbol):
+        return f"https://futures.mexc.com/exchange/{symbol}"
+
+    def spot_link(self, symbol):
+        return f"https://www.mexc.com/exchange/{symbol}"
+
+    def tradingview_symbol(self, symbol):
+        return f"MEXC:{symbol.replace('_', '')}.P"
+    
 if __name__ == "__main__":
 
     exchange = Mexc()

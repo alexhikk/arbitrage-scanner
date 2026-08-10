@@ -22,7 +22,7 @@ def load_markets():
 
         tasks.append(
             (
-                exchange.name,
+                exchange,
                 "futures",
                 exchange.get_orderbooks
             )
@@ -30,7 +30,7 @@ def load_markets():
 
         tasks.append(
             (
-                exchange.name,
+                exchange,
                 "spot",
                 exchange.get_spot_orderbooks
             )
@@ -38,7 +38,7 @@ def load_markets():
 
         tasks.append(
             (
-                exchange.name,
+                exchange,
                 "instruments",
                 exchange.get_instruments
             )

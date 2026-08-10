@@ -89,6 +89,15 @@ class Bybit(Exchange):
 
         return books
 
+    def futures_link(self, symbol):
+        return f"https://www.bybit.com/trade/usdt/{symbol.replace('_', '')}"
+
+    def spot_link(self, symbol):
+        return f"https://www.bybit.com/trade/spot/{symbol}"
+
+    def tradingview_symbol(self, symbol):
+        return f"Bybit:{symbol.replace('_', '')}.P"
+
 if __name__ == "__main__":
 
     exchange = Bybit()
