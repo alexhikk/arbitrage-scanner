@@ -6,7 +6,7 @@ from core.spreads import (
     find_cross_spot_perp_spreads
 )
 
-from config import TOP_N, SHOW_CROSS_SPOT_PERP
+from config import TOP_N, SHOW_CROSS_SPOT_PERP, MARKET_SPOT, MARKET_FUTURES
 
 def main():
 
@@ -35,10 +35,20 @@ def main():
     print("Топ возможностей:\n")
 
     for item in internal_spot_perp[:TOP_N]:
+        if item["buy_market"] == MARKET_SPOT:
+            direction = (
+                f"{item['buy_exchange'].name} Spot -> "
+                f"{item['sell_exchange'].name} Futures"
+            )
+        else:
+            direction = (
+                f"{item['buy_exchange'].name} Futures -> "
+                f"{item['sell_exchange'].name} Spot"
+            )
+
         print(
             f"{item['coin']} | "
-            f"{item['buy_exchange'].name} Spot -> "
-            f"{item['sell_exchange'].name} Futures | "
+            f"{direction} | "
             f"Spread: {item['spread']:.3f}%\n"
             f"BUY: {item['buy_link']}\n"
             f"SELL: {item['sell_link']}\n"
@@ -53,10 +63,20 @@ def main():
         print("Топ возможностей:\n")
 
         for item in cross_spot_perp[:TOP_N]:
+            if item["buy_market"] == MARKET_SPOT:
+                direction = (
+                    f"SPOT BUY: {item['buy_exchange'].name} -> "
+                    f"PERP SELL: {item['sell_exchange'].name}"
+                )
+            else:
+                direction = (
+                    f"PERP BUY: {item['buy_exchange'].name} -> "
+                    f"SPOT SELL: {item['sell_exchange'].name}"
+                )
+
             print(
                 f"{item['coin']} | "
-                f"SPOT BUY: {item['buy_exchange'].name} -> "
-                f"PERP SELL: {item['sell_exchange'].name} | "
+                f"{direction} | "
                 f"Spread: {item['spread']:.3f}%\n"
                 f"BUY: {item['buy_link']}\n"
                 f"SELL: {item['sell_link']}\n"

@@ -133,6 +133,39 @@ def find_internal_spot_perp_spreads(markets):
                     )
                 })
 
+            spread = calc_spread(
+                futures_data["ask"],
+                spot_data["bid"]
+            )
+
+            if THRESHOLD < spread <= MAX_SPREAD:
+
+                spreads.append({
+                    "coin": symbol,
+
+                    "buy_exchange": exchange,
+                    "sell_exchange": exchange,
+
+                    "buy_market": MARKET_FUTURES,
+                    "sell_market": MARKET_SPOT,
+
+                    "spread": spread,
+
+                    "buy": futures_data["ask"],
+                    "sell": spot_data["bid"],
+
+                    "buy_link": exchange.futures_link(symbol),
+                    "sell_link": exchange.spot_link(symbol),
+
+                    "tradingview_link": make_tradingview_link(
+                        exchange,
+                        exchange,
+                        symbol,
+                        buy_is_spot=False,
+                        sell_is_spot=True
+                    )
+                })
+
 
     return sorted(
         spreads,
@@ -193,6 +226,49 @@ def find_cross_spot_perp_spreads(markets):
                             symbol,
                             buy_is_spot=True,
                             sell_is_spot=False
+                        )
+                    })
+
+            futures = markets[buy_exchange]["futures"]
+            spot = markets[sell_exchange]["spot"]
+
+            common = set(futures) & set(spot)
+
+            for symbol in common:
+
+                futures_data = futures[symbol]
+                spot_data = spot[symbol]
+
+                spread = calc_spread(
+                    futures_data["ask"],
+                    spot_data["bid"]
+                )
+
+                if THRESHOLD < spread <= MAX_SPREAD:
+
+                    spreads.append({
+                        "coin": symbol,
+
+                        "buy_exchange": buy_exchange,
+                        "sell_exchange": sell_exchange,
+
+                        "buy_market": MARKET_FUTURES,
+                        "sell_market": MARKET_SPOT,
+
+                        "spread": spread,
+
+                        "buy": futures_data["ask"],
+                        "sell": spot_data["bid"],
+
+                        "buy_link": buy_exchange.futures_link(symbol),
+                        "sell_link": sell_exchange.spot_link(symbol),
+
+                        "tradingview_link": make_tradingview_link(
+                            buy_exchange,
+                            sell_exchange,
+                            symbol,
+                            buy_is_spot=False,
+                            sell_is_spot=True
                         )
                     })
 
