@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from core.registry import EXCHANGES
+from config import ENABLED_EXCHANGES
 
 def safe_fetch(exchange, fn):
     try:
@@ -19,6 +20,8 @@ def load_markets():
     tasks = []
 
     for exchange in EXCHANGES:
+        if not ENABLED_EXCHANGES.get(exchange.name, True):
+            continue
 
         tasks.append(
             (
@@ -43,6 +46,10 @@ def load_markets():
                 exchange.get_instruments
             )
         )
+
+    if not tasks:
+        print("Загрузка завершена (нет активных бирж)")
+        return markets
 
 
     with ThreadPoolExecutor(max_workers=len(tasks)) as pool:

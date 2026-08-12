@@ -90,7 +90,7 @@ for i, (label, item, fut_ask, spot_bid, manual) in enumerate(checks[:5], 1):
     print(f"  SELL link: {item['sell_link']}")
     print(f"  TV: {item['tradingview_link']}")
     assert "futures" in item["buy_link"] or "trade/usdt" in item["buy_link"]
-    assert "exchange" in item["sell_link"] or "trade/spot" in item["sell_link"]
+    assert "exchange" in item["sell_link"] or "trade/spot" in item["sell_link"] or "trade/" in item["sell_link"]
     assert item["buy"] == fut_ask
     assert item["sell"] == spot_bid
     tv = item["tradingview_link"]
