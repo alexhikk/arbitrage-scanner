@@ -5,6 +5,8 @@ from exchanges.cex.okx import OKX
 from exchanges.cex.bitget import Bitget
 from exchanges.cex.kucoin import KuCoin
 from exchanges.cex.htx import HTX
+from exchanges.cex.bitfinex import Bitfinex
+from exchanges.cex.woox import WooX
 
 EXCHANGES = [
     Bybit(),
@@ -13,5 +15,7 @@ EXCHANGES = [
     OKX(),
     Bitget(),
     KuCoin(),
-    HTX()
+    HTX(),
+    Bitfinex(),
+    WooX()
 ]
