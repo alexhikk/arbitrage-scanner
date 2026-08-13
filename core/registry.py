@@ -11,6 +11,8 @@ from exchanges.cex.coinex import CoinEx
 from exchanges.cex.deepcoin import Deepcoin
 from exchanges.dex.hyperliquid import Hyperliquid
 from exchanges.dex.dydx import dYdX
+from exchanges.dex.aster import Aster
+from exchanges.dex.paradex import Paradex
 
 EXCHANGES = [
     Bybit(),
@@ -26,4 +28,6 @@ EXCHANGES = [
     Deepcoin(),
     Hyperliquid(),
     dYdX(),
+    Aster(),
+    Paradex(),
 ]
