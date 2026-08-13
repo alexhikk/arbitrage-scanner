@@ -7,6 +7,8 @@ from exchanges.cex.kucoin import KuCoin
 from exchanges.cex.htx import HTX
 from exchanges.cex.bitfinex import Bitfinex
 from exchanges.cex.woox import WooX
+from exchanges.cex.coinex import CoinEx
+from exchanges.cex.deepcoin import Deepcoin
 
 EXCHANGES = [
     Bybit(),
@@ -17,5 +19,7 @@ EXCHANGES = [
     KuCoin(),
     HTX(),
     Bitfinex(),
-    WooX()
+    WooX(),
+    CoinEx(),
+    Deepcoin(),
 ]

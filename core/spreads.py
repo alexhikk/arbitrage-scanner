@@ -2,8 +2,19 @@ from config import (
     THRESHOLD,
     MAX_SPREAD,
     MARKET_FUTURES,
-    MARKET_SPOT
+    MARKET_SPOT,
+    VIEW_RESULTS,
 )
+
+
+def is_opportunity_visible(opp: dict) -> bool:
+    """Return whether at least one leg's exchange is visible in the output."""
+    buy_name = getattr(opp["buy_exchange"], "name", "")
+    sell_name = getattr(opp["sell_exchange"], "name", "")
+
+    return bool(VIEW_RESULTS.get(buy_name, 0)) or bool(
+        VIEW_RESULTS.get(sell_name, 0)
+    )
 
 def calc_spread(buy, sell):
     if buy <= 0:
@@ -79,7 +90,7 @@ def find_exchange_spreads(markets):
                     })
 
     return sorted(
-        spreads,
+        [opp for opp in spreads if is_opportunity_visible(opp)],
         key=lambda x: x["spread"],
         reverse=True
     )
@@ -168,7 +179,7 @@ def find_internal_spot_perp_spreads(markets):
 
 
     return sorted(
-        spreads,
+        [opp for opp in spreads if is_opportunity_visible(opp)],
         key=lambda x: x["spread"],
         reverse=True
     )
@@ -274,7 +285,7 @@ def find_cross_spot_perp_spreads(markets):
 
 
     return sorted(
-        spreads,
+        [opp for opp in spreads if is_opportunity_visible(opp)],
         key=lambda x: x["spread"],
         reverse=True
     )

@@ -7,6 +7,21 @@ MAX_SPREAD = 5
 TOP_N = 7
 # 0 - false; 1 - true
 ENABLED_EXCHANGES = {
+    "Bybit": 1,
+    "MEXC": 0,
+    "Binance": 1,
+    "OKX": 0,
+    "Bitget": 0,
+    "KuCoin": 0,
+    "HTX": 0,
+    "Bitfinex": 0,
+    "WooX": 0,
+    "CoinEx": 0,
+    "Deepcoin": 0,
+}
+
+# Output visibility toggles: 1 = Show in results, 0 = Hide from results
+VIEW_RESULTS = {
     "Bybit": 0,
     "MEXC": 0,
     "Binance": 0,
@@ -14,8 +29,10 @@ ENABLED_EXCHANGES = {
     "Bitget": 0,
     "KuCoin": 0,
     "HTX": 0,
-    "Bitfinex": 1,
-    "WooX": 1,
+    "Bitfinex": 0,
+    "WooX": 0,
+    "CoinEx": 0,
+    "Deepcoin": 0,
 }
 
 SHOW_FUTURES_FUTURES = True
