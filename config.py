@@ -18,10 +18,11 @@ ENABLED_EXCHANGES = {
     "WooX": 0,
     "CoinEx": 0,
     "Deepcoin": 0,
-    "Hyperliquid": 1,
-    "dYdX": 1,
-    "Aster": 1,
-    "Paradex": 1,
+    "Hyperliquid": 0,
+    "dYdX": 0,
+    "Aster": 0,
+    "Paradex": 0,
+    "GMX": 1,
 }
 
 # Output visibility toggles: 1 = Show in results, 0 = Hide from results
@@ -40,7 +41,8 @@ VIEW_RESULTS = {
     "Hyperliquid": 0,
     "dYdX": 0,
     "Aster": 0,
-    "Paradex": 1,
+    "Paradex": 0,
+    "GMX": 1,
 }
 
 SHOW_FUTURES_FUTURES = True
