@@ -22,7 +22,8 @@ ENABLED_EXCHANGES = {
     "dYdX": 0,
     "Aster": 0,
     "Paradex": 0,
-    "GMX": 1,
+    "GMX": 0,
+    "Aevo": 1,
 }
 
 # Output visibility toggles: 1 = Show in results, 0 = Hide from results
@@ -42,7 +43,8 @@ VIEW_RESULTS = {
     "dYdX": 0,
     "Aster": 0,
     "Paradex": 0,
-    "GMX": 1,
+    "GMX": 0,
+    "Aevo": 1,
 }
 
 SHOW_FUTURES_FUTURES = True

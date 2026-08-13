@@ -14,6 +14,7 @@ from exchanges.dex.dydx import dYdX
 from exchanges.dex.aster import Aster
 from exchanges.dex.paradex import Paradex
 from exchanges.dex.gmx import GMX
+from exchanges.dex.aevo import Aevo
 
 EXCHANGES = [
     Bybit(),
@@ -32,4 +33,5 @@ EXCHANGES = [
     Aster(),
     Paradex(),
     GMX(),
+    Aevo(),
 ]
