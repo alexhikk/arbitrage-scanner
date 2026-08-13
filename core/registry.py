@@ -9,6 +9,8 @@ from exchanges.cex.bitfinex import Bitfinex
 from exchanges.cex.woox import WooX
 from exchanges.cex.coinex import CoinEx
 from exchanges.cex.deepcoin import Deepcoin
+from exchanges.dex.hyperliquid import Hyperliquid
+from exchanges.dex.dydx import dYdX
 
 EXCHANGES = [
     Bybit(),
@@ -22,4 +24,6 @@ EXCHANGES = [
     WooX(),
     CoinEx(),
     Deepcoin(),
+    Hyperliquid(),
+    dYdX(),
 ]
