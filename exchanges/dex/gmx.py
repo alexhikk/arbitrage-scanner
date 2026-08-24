@@ -55,7 +55,7 @@ class GMX(Exchange):
                 if price <= 0:
                     continue
 
-                normalized_symbol = f"{base_symbol}USDT"
+                normalized_symbol = f"{base_symbol}_USDC"
 
                 result[normalized_symbol] = {
                     "bid": price,
@@ -76,10 +76,10 @@ class GMX(Exchange):
         instruments = {}
         perps = self.get_orderbooks()
         for key in perps.keys():
-            base = key.replace("USDT", "")
+            base = key.rsplit("_", 1)[0]
             instruments[key] = {
                 "base": base,
-                "quote": "USDT",
+                "quote": "USDC",
                 "raw_futures_symbol": base,
                 "raw_spot_symbol": ""
             }
@@ -87,7 +87,7 @@ class GMX(Exchange):
 
     def futures_link(self, symbol: str) -> str:
         """Generate direct web URL for trading perpetual futures on GMX."""
-        base = symbol.replace("USDT", "")
+        base = symbol.rsplit("_", 1)[0] if "_" in symbol else symbol.replace("USDT", "").replace("USDC", "")
         return f"https://app.gmx.io/#/trade?symbol={base}"
 
     def spot_link(self, symbol: str) -> str:
@@ -96,5 +96,5 @@ class GMX(Exchange):
 
     def tradingview_symbol(self, symbol: str, is_spot: bool = False) -> str:
         """Format TradingView ticker string."""
-        base = symbol.replace("USDT", "")
+        base = symbol.rsplit("_", 1)[0] if "_" in symbol else symbol.replace("USDT", "").replace("USDC", "")
         return f"GMX:{base}USD.P"

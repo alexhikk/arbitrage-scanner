@@ -37,8 +37,10 @@ class Aster(Exchange):
             return None
         symbol = symbol.upper().replace("/", "").replace("-", "")
         if symbol.endswith("USDC"):
-            symbol = symbol[:-4] + "USDT"
-        return symbol if symbol.endswith("USDT") else None
+            return f"{symbol[:-4]}_USDC"
+        if symbol.endswith("USDT"):
+            return f"{symbol[:-4]}_USDT"
+        return None
 
     @staticmethod
     def _book(item):
@@ -82,8 +84,8 @@ class Aster(Exchange):
         instruments = {}
         for symbol in set(futures) | set(spots):
             instruments[symbol] = {
-                "base": symbol[:-4],
-                "quote": "USDT",
+                "base": symbol.rsplit("_", 1)[0],
+                "quote": symbol.rsplit("_", 1)[1],
                 "raw_futures_symbol": self._futures_raw_map.get(symbol, ""),
                 "raw_spot_symbol": self._spot_raw_map.get(symbol, ""),
             }
@@ -91,10 +93,10 @@ class Aster(Exchange):
         return instruments
 
     def futures_link(self, symbol):
-        return f"https://app.astherus.com/trade/{symbol}"
+        return f"https://app.astherus.com/trade/{symbol.replace('_', '')}"
 
     def spot_link(self, symbol):
-        return f"https://app.astherus.com/trade/spot/{symbol}"
+        return f"https://app.astherus.com/trade/spot/{symbol.replace('_', '')}"
 
     def tradingview_symbol(self, symbol, is_spot=False):
         return f"ASTER:{symbol}{'' if is_spot else '.P'}"

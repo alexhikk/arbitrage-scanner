@@ -3,6 +3,7 @@ import time
 
 from core.exchange import Exchange
 from rate_limiter import RateLimiter
+from core.symbols import canonical_symbol
 
 BASE = "https://contract.mexc.com/api/v1/contract"
 SPOT_BASE = "https://api.mexc.com/api/v3"
@@ -101,7 +102,7 @@ class Mexc(Exchange):
 
     def get_orderbooks(self):
         return {
-            _norm(item["symbol"]): {
+            canonical_symbol(_norm(item["symbol"])[:-4], "USDT"): {
                 "bid": float(item["bid1"]),
                 "ask": float(item["ask1"]),
                 "bid_size": float(item.get("bid1Vol", 0)),
@@ -139,7 +140,7 @@ class Mexc(Exchange):
             if not bid or not ask:
                 continue
 
-            books[symbol] = {
+            books[canonical_symbol(symbol[:-4], "USDT")] = {
                 "bid": float(bid),
                 "ask": float(ask),
                 "bid_size": float(item.get("bidQty", 0)),

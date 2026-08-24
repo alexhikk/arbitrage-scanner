@@ -43,7 +43,7 @@ class Aevo(Exchange):
                 if bid <= 0 or ask <= 0 or bid > ask:
                     continue
 
-                normalized_symbol = f"{base.upper()}USDT"
+                normalized_symbol = f"{base.upper()}_USDC"
 
                 result[normalized_symbol] = {
                     "bid": bid,
@@ -75,7 +75,7 @@ class Aevo(Exchange):
 
     def futures_link(self, symbol: str) -> str:
         """Generate direct web URL for trading perpetual futures on Aevo."""
-        base = symbol.replace("USDT", "").lower()
+        base = symbol.rsplit("_", 1)[0].lower()
         return f"https://app.aevo.xyz/perpetual/{base}"
 
     def spot_link(self, symbol: str) -> str:
@@ -84,5 +84,5 @@ class Aevo(Exchange):
 
     def tradingview_symbol(self, symbol: str, is_spot: bool = False) -> str:
         """Format TradingView ticker string."""
-        base = symbol.replace("USDT", "")
+        base = symbol.rsplit("_", 1)[0] if "_" in symbol else symbol.replace("USDT", "").replace("USDC", "")
         return f"AEVO:{base}USD.P"

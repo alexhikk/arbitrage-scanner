@@ -43,7 +43,7 @@ class dYdX(Exchange):
         except (TypeError, ValueError, OverflowError):
             return None
         base = ticker[:-4]
-        return f"{base.upper()}USDT", price
+        return f"{base.upper()}_USDC", price
 
     def get_orderbooks(self):
         books = {}
@@ -73,11 +73,11 @@ class dYdX(Exchange):
             if parsed is None:
                 continue
             symbol, _ = parsed
-            base = symbol[:-4]
+            base = symbol.rsplit("_", 1)[0]
             self._raw_symbols[symbol] = ticker
             instruments[symbol] = {
                 "base": base,
-                "quote": "USDT",
+                "quote": "USDC",
                 "raw_futures_symbol": ticker,
                 "raw_spot_symbol": "",
             }
@@ -86,7 +86,9 @@ class dYdX(Exchange):
 
     @staticmethod
     def _base(symbol):
-        return symbol[:-4] if symbol.endswith("USDT") else symbol
+        if "_" in symbol:
+            return symbol.rsplit("_", 1)[0]
+        return symbol[:-4] if symbol.endswith(("USDT", "USDC")) else symbol
 
     def futures_link(self, symbol):
         return f"https://dydx.trade/trade/{self._base(symbol)}-USD"

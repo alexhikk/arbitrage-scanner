@@ -7,6 +7,15 @@ class Hyperliquid(Exchange):
     BASE_URL = "https://api.hyperliquid.xyz/info"
     HEADERS = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
 
+    @staticmethod
+    def _parts(symbol):
+        if "_" in symbol:
+            return symbol.rsplit("_", 1)
+        for quote in ("USDT", "USDC"):
+            if symbol.endswith(quote):
+                return symbol[:-len(quote)], quote
+        return symbol, "USDC"
+
     def get_orderbooks(self) -> dict[str, dict[str, float]]:
         """Fetch perpetual futures top-of-book quotes from Hyperliquid."""
         payload = {"type": "metaAndAssetCtxs"}
@@ -44,7 +53,7 @@ class Hyperliquid(Exchange):
                 if bid <= 0 or ask <= 0 or bid > ask:
                     continue
 
-                normalized_symbol = f"{raw_symbol.upper()}USDT"
+                normalized_symbol = f"{raw_symbol.upper()}_USDC"
 
                 result[normalized_symbol] = {
                     "bid": bid,
@@ -102,8 +111,7 @@ class Hyperliquid(Exchange):
                 if bid <= 0 or ask <= 0 or bid > ask:
                     continue
 
-                norm_quote = "USDT" if quote_name == "USDC" else quote_name
-                normalized_symbol = f"{base_name.upper()}{norm_quote.upper()}"
+                normalized_symbol = f"{base_name.upper()}_{quote_name.upper()}"
 
                 result[normalized_symbol] = {
                     "bid": bid,
@@ -123,28 +131,28 @@ class Hyperliquid(Exchange):
 
         all_keys = set(perps.keys()).union(set(spot.keys()))
         for key in all_keys:
-            base = key.replace("USDT", "")
+            base, quote = key.rsplit("_", 1)
             instruments[key] = {
                 "base": base,
-                "quote": "USDT",
+                "quote": quote,
                 "raw_futures_symbol": base,
-                "raw_spot_symbol": f"{base}/USDC"
+                "raw_spot_symbol": f"{base}/{quote}"
             }
         return instruments
 
     def futures_link(self, symbol: str) -> str:
         """Generate direct Web URL for trading perpetual futures."""
-        base = symbol.replace("USDT", "")
+        base, _ = self._parts(symbol)
         return f"https://app.hyperliquid.xyz/trade/{base}"
 
     def spot_link(self, symbol: str) -> str:
         """Generate direct Web URL for trading spot market."""
-        base = symbol.replace("USDT", "")
-        return f"https://app.hyperliquid.xyz/trade/{base}/USDC"
+        base, quote = self._parts(symbol)
+        return f"https://app.hyperliquid.xyz/trade/{base}/{quote}"
 
     def tradingview_symbol(self, symbol: str, is_spot: bool = False) -> str:
         """Format TradingView ticker string."""
-        base = symbol.replace("USDT", "")
+        base, quote = self._parts(symbol)
         if is_spot:
-            return f"HYPERLIQUID:{base}USDC"
-        return f"HYPERLIQUID:{base}USDC.P"
+            return f"HYPERLIQUID:{base}{quote}"
+        return f"HYPERLIQUID:{base}{quote}.P"

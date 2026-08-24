@@ -16,6 +16,10 @@ class Exchange(ABC):
     def get_instruments(self):
         pass
 
+    def get_funding_rates(self):
+        """Return optional perpetual funding data keyed by normalized symbol."""
+        return {}
+
     @abstractmethod
     def futures_link(self, symbol):
         pass

@@ -39,7 +39,7 @@ class Paradex(Exchange):
             # Normalize base symbol: "ETH-USD-PERP" -> "ETHUSDT"
             # Normalize kSHIB -> SHIB if needed, or keep standard base
             clean_base = base.upper().replace("K", "1000") if base.lower().startswith("k") and len(base) > 2 else base.upper()
-            normalized_symbol = f"{clean_base}USDT"
+            normalized_symbol = f"{clean_base}_USDC"
 
             return normalized_symbol, {
                 "bid": best_bid,
@@ -91,10 +91,10 @@ class Paradex(Exchange):
         instruments = {}
         perps = self.get_orderbooks()
         for key in perps.keys():
-            base = key.replace("USDT", "")
+            base = key.rsplit("_", 1)[0]
             instruments[key] = {
                 "base": base,
-                "quote": "USDT",
+                "quote": "USDC",
                 "raw_futures_symbol": f"{base}-USD-PERP",
                 "raw_spot_symbol": ""
             }
@@ -102,7 +102,7 @@ class Paradex(Exchange):
 
     def futures_link(self, symbol: str) -> str:
         """Generate direct web URL for trading perpetual futures on Paradex."""
-        base = symbol.replace("USDT", "")
+        base = symbol.rsplit("_", 1)[0] if "_" in symbol else symbol.replace("USDT", "").replace("USDC", "")
         return f"https://app.paradex.trade/trade/{base}-USD-PERP"
 
     def spot_link(self, symbol: str) -> str:
