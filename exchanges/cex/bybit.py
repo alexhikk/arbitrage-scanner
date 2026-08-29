@@ -7,15 +7,20 @@ BASE = "https://api.bybit.com/v5/market"
 PARAMS = {"category": "linear"}
 SPOT_PARAMS = {"category": "spot"}
 
-# Limit to ~1 request every 3 seconds to avoid overloading the exchange
-_rate_limiter = RateLimiter(interval_seconds=3.0)
+# Bybit HTTP IP limit: 600 запросов за 5 секунд на IP.
+# Для Unified Account лимит Spot — 20 запросов в секунду,
+# Futures — 10 запросов в секунду.
+# Интервалы ниже оставляют запас 5 мс и суммарно остаются далеко ниже
+# общего IP-лимита 600 запросов за 5 секунд.
+_linear_rate_limiter = RateLimiter(interval_seconds=0.105)
+_spot_rate_limiter = RateLimiter(interval_seconds=0.055)
 
 def _get(path, **params):
-    _rate_limiter.wait()
+    _linear_rate_limiter.wait()
     return requests.get(f"{BASE}/{path}", params={**PARAMS, **params}, timeout=5).json()
 
 def _get_spot(path, **params):
-    _rate_limiter.wait()
+    _spot_rate_limiter.wait()
 
     return requests.get(
         f"{BASE}/{path}",
@@ -95,6 +100,20 @@ class Bybit(Exchange):
             }
 
         return books
+
+    def get_orderbook_depth(self, symbol, market_type, limit=3):
+        """Return the first depth levels for a spot or linear market."""
+        getter = _get_spot if market_type == "spot" else _get
+        response = getter("orderbook", symbol=symbol, limit=limit)
+        result = response.get("result", {}) if response else {}
+
+        try:
+            return {
+                "bids": [[float(price), float(quantity)] for price, quantity in result.get("b", [])],
+                "asks": [[float(price), float(quantity)] for price, quantity in result.get("a", [])],
+            }
+        except (TypeError, ValueError):
+            return {"bids": [], "asks": []}
 
     def futures_link(self, symbol):
         return f"https://www.bybit.com/trade/usdt/{symbol.replace('_', '')}"

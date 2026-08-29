@@ -4,7 +4,12 @@ MARKET_SPOT = "S"
 THRESHOLD = 0.1
 MAX_SPREAD = 5
 
-TOP_N = 7
+TOP_N = 5
+
+# Уровни стакана для вывода накопленного notional-объёма.
+# Например, (1, 2, 3, 4, 10) выведет s1, s2, s3, s4 и s10.
+DEPTH_LEVELS = (1, 2, 10)
+
 # 0 - false; 1 - true
 ENABLED_EXCHANGES = {
     "Binance": 1,

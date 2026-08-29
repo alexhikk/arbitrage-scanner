@@ -1,4 +1,5 @@
 from core.loader import load_markets
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from core.spreads import (
     find_exchange_spreads,
@@ -14,7 +15,8 @@ from config import (
     SHOW_EXTERNAL_SPOT_PERP,
     SHOW_SPOT_SPOT,
     MARKET_SPOT,
-    MARKET_FUTURES
+    MARKET_FUTURES,
+    DEPTH_LEVELS,
 )
 import time
 
@@ -52,86 +54,179 @@ def format_funding_line(item):
         )
         if funding_text:
             parts.append(f"SELL {funding_text}")
-    return f"FUNDING: {' / '.join(parts)}\n" if parts else ""
+    return f"FUNDING: {' / '.join(parts)}" if parts else ""
+
+
+def _depth_stats(depth, side):
+    levels = (depth or {}).get("asks" if side == "buy" else "bids", [])
+    if not levels:
+        return None
+
+    requested_levels = sorted({level for level in DEPTH_LEVELS if level > 0})
+    stats = {}
+    cumulative_volume = 0.0
+
+    for level_number, (price, quantity) in enumerate(levels, start=1):
+        cumulative_volume += price * quantity
+        if level_number in requested_levels:
+            stats[f"level_{level_number}_volume"] = cumulative_volume
+            stats[f"level_{level_number}_price"] = price
+
+    return stats
+
+
+def enrich_volume_data(items, depth_cache):
+    requests = {}
+
+    for item in items[:TOP_N]:
+        for side in ("buy", "sell"):
+            market = item[f"{side}_market"]
+            exchange = item[f"{side}_exchange"]
+            market_type = "spot" if market == MARKET_SPOT else "futures"
+            key = (exchange.name, market_type, item["coin"])
+
+            if key not in depth_cache and key not in requests:
+                requests[key] = (exchange, item["coin"], market_type)
+
+    def fetch_depth(request):
+        exchange, symbol, market_type = request
+        getter = getattr(exchange, "get_orderbook_depth", None)
+        if not getter:
+            return {"bids": [], "asks": []}
+        return getter(symbol, market_type, limit=max(DEPTH_LEVELS))
+
+    if requests:
+        with ThreadPoolExecutor(max_workers=min(16, len(requests))) as pool:
+            futures = {
+                pool.submit(fetch_depth, request): key
+                for key, request in requests.items()
+            }
+            for future in as_completed(futures):
+                key = futures[future]
+                try:
+                    depth_cache[key] = future.result()
+                except Exception:
+                    depth_cache[key] = {"bids": [], "asks": []}
+
+    for item in items[:TOP_N]:
+        for side in ("buy", "sell"):
+            market = item[f"{side}_market"]
+            exchange = item[f"{side}_exchange"]
+            market_type = "spot" if market == MARKET_SPOT else "futures"
+            key = (exchange.name, market_type, item["coin"])
+            item[f"{side}_depth_stats"] = _depth_stats(
+                depth_cache[key], side
+            )
+
+
+def format_volume_line(item):
+    parts = []
+    stats_by_side = {}
+
+    for side in ("buy", "sell"):
+        stats = item.get(f"{side}_depth_stats")
+        if not stats:
+            continue
+
+        exchange = item[f"{side}_exchange"].name
+        values = []
+        for level in sorted({level for level in DEPTH_LEVELS if level > 0}):
+            volume_key = f"level_{level}_volume"
+            if volume_key in stats:
+                values.append(f"(s{level}) ${stats[volume_key]:.0f}")
+        if not values:
+            continue
+        text = f"{side.upper()} {exchange} " + ", ".join(values)
+        parts.append(text)
+        stats_by_side[side] = stats
+
+    if not parts:
+        return ""
+
+    spread_text = ""
+    buy_stats = stats_by_side.get("buy")
+    sell_stats = stats_by_side.get("sell")
+    if buy_stats and sell_stats:
+        common_levels = sorted(
+            set(DEPTH_LEVELS)
+            & {
+                int(key.split("_")[1])
+                for key in buy_stats
+                if key.startswith("level_") and key.endswith("_price")
+            }
+            & {
+                int(key.split("_")[1])
+                for key in sell_stats
+                if key.startswith("level_") and key.endswith("_price")
+            }
+        )
+        if common_levels:
+            level = common_levels[-1]
+            buy_price = buy_stats[f"level_{level}_price"]
+            sell_price = sell_stats[f"level_{level}_price"]
+        else:
+            buy_price = sell_price = 0
+        if buy_price > 0:
+            stepped_spread = (sell_price - buy_price) / buy_price * 100
+            spread_text = f" | spread {stepped_spread:.3f}%"
+
+    return f"VOLUME: {' | '.join(parts)}{spread_text}"
 
 def format_direction(item):
     buy_m = "SPOT" if item["buy_market"] == MARKET_SPOT else "PERP"
     sell_m = "SPOT" if item["sell_market"] == MARKET_SPOT else "PERP"
     return f"{buy_m} BUY: {item['buy_exchange'].name} -> {sell_m} SELL: {item['sell_exchange'].name}"
 
+def format_opportunity_block(title, items):
+    lines = [f"Найдено {title}: {len(items)}", "Топ возможностей:"]
+    for item in items[:TOP_N]:
+        lines.extend([
+            "",
+            f"{item['coin']} | {format_direction(item)} | "
+            f"Spread: {item['spread']:.3f}%",
+        ])
+        funding_line = format_funding_line(item)
+        volume_line = format_volume_line(item)
+        if funding_line:
+            lines.append(funding_line)
+        if volume_line:
+            lines.append(volume_line)
+        lines.extend([
+            f"BUY: {item['buy_link']}",
+            f"SELL: {item['sell_link']}",
+            f"TV: {item['tradingview_link']}",
+        ])
+    return "\n".join(lines)
+
+
 def main():
-
     markets = load_markets()
+    depth_cache = {}
+    blocks = []
 
-    if SHOW_FUTURES_FUTURES:
-        spreads = find_exchange_spreads(markets)
+    comparisons = [
+        (SHOW_FUTURES_FUTURES, "Futures-Futures", find_exchange_spreads),
+        (
+            SHOW_INTERNAL_SPOT_PERP,
+            "Internal Spot-Perp",
+            find_internal_spot_perp_spreads,
+        ),
+        (
+            SHOW_EXTERNAL_SPOT_PERP,
+            "External Spot-Perp",
+            find_external_spot_perp_spreads,
+        ),
+        (SHOW_SPOT_SPOT, "Spot-Spot", find_spot_spot_spreads),
+    ]
 
-        print(f"Найдено Futures-Futures: {len(spreads)}")
-        print("Топ возможностей:\n")
+    for enabled, title, finder in comparisons:
+        if not enabled:
+            continue
+        items = finder(markets)
+        enrich_volume_data(items, depth_cache)
+        blocks.append(format_opportunity_block(title, items))
 
-        for item in spreads[:TOP_N]:
-            print(
-                f"{item['coin']} | "
-                f"{format_direction(item)} | "
-                f"Spread: {item['spread']:.3f}%\n"
-                f"{format_funding_line(item)}"
-                f"BUY: {item['buy_link']}\n"
-                f"SELL: {item['sell_link']}\n"
-                f"TV: {item['tradingview_link']}\n"
-            )
-
-
-    if SHOW_INTERNAL_SPOT_PERP:
-        internal_spot_perp = find_internal_spot_perp_spreads(markets)
-
-        print(f"\nНайдено Internal Spot-Perp: {len(internal_spot_perp)}")
-        print("Топ возможностей:\n")
-
-        for item in internal_spot_perp[:TOP_N]:
-            print(
-                f"{item['coin']} | "
-                f"{format_direction(item)} | "
-                f"Spread: {item['spread']:.3f}%\n"
-                f"{format_funding_line(item)}"
-                f"BUY: {item['buy_link']}\n"
-                f"SELL: {item['sell_link']}\n"
-                f"TV: {item['tradingview_link']}\n"
-            )
-
-
-    if SHOW_EXTERNAL_SPOT_PERP:
-        external_spot_perp = find_external_spot_perp_spreads(markets)
-
-        print(f"\nНайдено External Spot-Perp: {len(external_spot_perp)}")
-        print("Топ возможностей:\n")
-
-        for item in external_spot_perp[:TOP_N]:
-            print(
-                f"{item['coin']} | "
-                f"{format_direction(item)} | "
-                f"Spread: {item['spread']:.3f}%\n"
-                f"{format_funding_line(item)}"
-                f"BUY: {item['buy_link']}\n"
-                f"SELL: {item['sell_link']}\n"
-                f"TV: {item['tradingview_link']}\n"
-            )
-
-    if SHOW_SPOT_SPOT:
-        spot_spot = find_spot_spot_spreads(markets)
-
-        print(f"\nНайдено Spot-Spot: {len(spot_spot)}")
-        print("Топ возможностей:\n")
-
-        for item in spot_spot[:TOP_N]:
-            print(
-                f"{item['coin']} | "
-                f"{format_direction(item)} | "
-                f"Spread: {item['spread']:.3f}%\n"
-                f"{format_funding_line(item)}"
-                f"BUY: {item['buy_link']}\n"
-                f"SELL: {item['sell_link']}\n"
-                f"TV: {item['tradingview_link']}\n"
-            )
+    print("\n\n".join(blocks))
 
 
 if __name__ == "__main__":

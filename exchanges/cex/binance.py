@@ -11,14 +11,19 @@ class Binance(Exchange):
     FAPI_BASE = "https://fapi.binance.com"
     
     def __init__(self):
-        self._rate_limiter = RateLimiter(interval_seconds=3.0)
+        # Binance Spot: лимит REQUEST_WEIGHT 6000 за минуту.
+        # 110 мс между запросами оставляют запас и не подходят к границе.
+        self._spot_rate_limiter = RateLimiter(interval_seconds=0.110)
+        # Binance USDⓈ-M Futures: лимит REQUEST_WEIGHT 2400 за минуту.
+        # 260 мс рассчитаны с запасом под тяжёлые публичные запросы весом до 10.
+        self._futures_rate_limiter = RateLimiter(interval_seconds=0.260)
         self._instrument_cache = {}
         
     def _get_spot(self, path, **params):
         url = f"{self.SPOT_BASE}/{path}"
         for attempt in range(3):
             try:
-                self._rate_limiter.wait()
+                self._spot_rate_limiter.wait()
                 response = requests.get(url, params=params, timeout=10)
                 response.raise_for_status()
                 return response.json()
@@ -35,7 +40,7 @@ class Binance(Exchange):
         url = f"{self.FAPI_BASE}/{path}"
         for attempt in range(3):
             try:
-                self._rate_limiter.wait()
+                self._futures_rate_limiter.wait()
                 response = requests.get(url, params=params, timeout=10)
                 response.raise_for_status()
                 return response.json()
@@ -194,6 +199,28 @@ class Binance(Exchange):
             }
             
         return books
+
+    def get_orderbook_depth(self, symbol, market_type, limit=3):
+        """Return the first depth levels for a spot or perpetual market."""
+        if market_type == "spot":
+            data = self._get_spot("api/v3/depth", symbol=symbol, limit=limit)
+        else:
+            # Binance Futures принимает depth limit начиная с 5;
+            # ниже используются только запрошенные уровни.
+            data = self._get_fapi(
+                "fapi/v1/depth", symbol=symbol, limit=max(5, limit)
+            )
+
+        if not data:
+            return {"bids": [], "asks": []}
+
+        try:
+            return {
+                "bids": [[float(price), float(quantity)] for price, quantity in data.get("bids", [])],
+                "asks": [[float(price), float(quantity)] for price, quantity in data.get("asks", [])],
+            }
+        except (TypeError, ValueError):
+            return {"bids": [], "asks": []}
 
     def spot_link(self, symbol):
         instruments = self.get_instruments()
