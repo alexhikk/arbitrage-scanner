@@ -46,6 +46,13 @@ class Bybit(Exchange):
                     "ask": float(ask),
                     "bid_size": float(item.get("bid1Size", 0) or 0),
                     "ask_size": float(item.get("ask1Size", 0) or 0),
+                    "funding": {
+                        "rate": float(item.get("fundingRate", 0) or 0),
+                        "next_time": int(item.get("nextFundingTime", 0) or 0),
+                        "interval_hours": float(
+                            item.get("fundingIntervalHour", 8) or 8
+                        ),
+                    },
                 }
             except ValueError:
                 continue

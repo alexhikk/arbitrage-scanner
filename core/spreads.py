@@ -78,6 +78,8 @@ def find_exchange_spreads(markets):
 
                         "buy": buy_data["ask"],
                         "sell": sell_data["bid"],
+                        "buy_data": buy_data,
+                        "sell_data": sell_data,
 
                         "buy_link": buy_exchange.futures_link(symbol),
                         "sell_link": sell_exchange.futures_link(symbol),
@@ -131,6 +133,8 @@ def find_internal_spot_perp_spreads(markets):
 
                     "buy": spot_data["ask"],
                     "sell": futures_data["bid"],
+                    "buy_data": spot_data,
+                    "sell_data": futures_data,
 
                     "buy_link": exchange.spot_link(symbol),
                     "sell_link": exchange.futures_link(symbol),
@@ -164,6 +168,8 @@ def find_internal_spot_perp_spreads(markets):
 
                     "buy": futures_data["ask"],
                     "sell": spot_data["bid"],
+                    "buy_data": futures_data,
+                    "sell_data": spot_data,
 
                     "buy_link": exchange.futures_link(symbol),
                     "sell_link": exchange.spot_link(symbol),
@@ -227,6 +233,8 @@ def find_external_spot_perp_spreads(markets):
 
                         "buy": spot_data["ask"],
                         "sell": futures_data["bid"],
+                        "buy_data": spot_data,
+                        "sell_data": futures_data,
 
                         "buy_link": buy_exchange.spot_link(symbol),
                         "sell_link": sell_exchange.futures_link(symbol),
@@ -270,6 +278,8 @@ def find_external_spot_perp_spreads(markets):
 
                         "buy": futures_data["ask"],
                         "sell": spot_data["bid"],
+                        "buy_data": futures_data,
+                        "sell_data": spot_data,
 
                         "buy_link": buy_exchange.futures_link(symbol),
                         "sell_link": sell_exchange.spot_link(symbol),
@@ -319,6 +329,8 @@ def find_spot_spot_spreads(markets):
                         "spread": spread,
                         "buy": buy_data["ask"],
                         "sell": sell_data["bid"],
+                        "buy_data": buy_data,
+                        "sell_data": sell_data,
                         "buy_link": buy_exchange.spot_link(symbol),
                         "sell_link": sell_exchange.spot_link(symbol),
                         # Для Spot-Spot обе котировки должны быть спотовыми.

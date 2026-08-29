@@ -99,6 +99,38 @@ class Binance(Exchange):
         tickers = self._get_fapi("fapi/v1/ticker/bookTicker")
         if not tickers:
             return books
+
+        funding_by_symbol = {}
+        funding_data = self._get_fapi("fapi/v1/premiumIndex") or []
+        if isinstance(funding_data, dict):
+            funding_data = [funding_data]
+
+        interval_by_symbol = {}
+        interval_data = self._get_fapi("fapi/v1/fundingInfo") or []
+        if isinstance(interval_data, dict):
+            interval_data = [interval_data]
+
+        for funding_info in interval_data:
+            symbol = funding_info.get("symbol")
+            interval = funding_info.get("fundingIntervalHours")
+            if symbol and interval:
+                try:
+                    interval_by_symbol[symbol] = float(interval)
+                except (TypeError, ValueError):
+                    continue
+
+        for funding_info in funding_data:
+            symbol = funding_info.get("symbol")
+            if not symbol:
+                continue
+            try:
+                funding_by_symbol[symbol] = {
+                    "rate": float(funding_info.get("lastFundingRate", 0) or 0),
+                    "next_time": int(funding_info.get("nextFundingTime", 0) or 0),
+                    "interval_hours": interval_by_symbol.get(symbol, 8.0),
+                }
+            except (TypeError, ValueError):
+                continue
             
         for item in tickers:
             symbol = item["symbol"]
@@ -123,6 +155,7 @@ class Binance(Exchange):
                 "ask": ask_float,
                 "bid_size": float(item.get("bidQty", 0)),
                 "ask_size": float(item.get("askQty", 0)),
+                "funding": funding_by_symbol.get(symbol),
             }
             
         return books

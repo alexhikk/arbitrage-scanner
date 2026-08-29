@@ -16,6 +16,43 @@ from config import (
     MARKET_SPOT,
     MARKET_FUTURES
 )
+import time
+
+
+def format_funding(funding, exchange_name):
+    if not funding:
+        return ""
+
+    rate_percent = funding["rate"] * 100
+    rate_text = f"{rate_percent:.5f}".rstrip("0").rstrip(".")
+    seconds_left = max(0, int(funding["next_time"] / 1000 - time.time()))
+    hours, remainder = divmod(seconds_left, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    interval = float(funding["interval_hours"])
+    interval_text = (
+        f"{int(interval)}h" if interval.is_integer() else f"{interval:g}h"
+    )
+    return (
+        f"{exchange_name} {rate_text}% / "
+        f"{hours:02d}:{minutes:02d}:{seconds:02d} ({interval_text})"
+    )
+
+
+def format_funding_line(item):
+    parts = []
+    if item["buy_market"] == MARKET_FUTURES:
+        funding_text = format_funding(
+            item["buy_data"].get("funding"), item["buy_exchange"].name
+        )
+        if funding_text:
+            parts.append(f"BUY {funding_text}")
+    if item["sell_market"] == MARKET_FUTURES:
+        funding_text = format_funding(
+            item["sell_data"].get("funding"), item["sell_exchange"].name
+        )
+        if funding_text:
+            parts.append(f"SELL {funding_text}")
+    return f"FUNDING: {' / '.join(parts)}\n" if parts else ""
 
 def format_direction(item):
     buy_m = "SPOT" if item["buy_market"] == MARKET_SPOT else "PERP"
@@ -37,6 +74,7 @@ def main():
                 f"{item['coin']} | "
                 f"{format_direction(item)} | "
                 f"Spread: {item['spread']:.3f}%\n"
+                f"{format_funding_line(item)}"
                 f"BUY: {item['buy_link']}\n"
                 f"SELL: {item['sell_link']}\n"
                 f"TV: {item['tradingview_link']}\n"
@@ -54,6 +92,7 @@ def main():
                 f"{item['coin']} | "
                 f"{format_direction(item)} | "
                 f"Spread: {item['spread']:.3f}%\n"
+                f"{format_funding_line(item)}"
                 f"BUY: {item['buy_link']}\n"
                 f"SELL: {item['sell_link']}\n"
                 f"TV: {item['tradingview_link']}\n"
@@ -71,6 +110,7 @@ def main():
                 f"{item['coin']} | "
                 f"{format_direction(item)} | "
                 f"Spread: {item['spread']:.3f}%\n"
+                f"{format_funding_line(item)}"
                 f"BUY: {item['buy_link']}\n"
                 f"SELL: {item['sell_link']}\n"
                 f"TV: {item['tradingview_link']}\n"
@@ -87,6 +127,7 @@ def main():
                 f"{item['coin']} | "
                 f"{format_direction(item)} | "
                 f"Spread: {item['spread']:.3f}%\n"
+                f"{format_funding_line(item)}"
                 f"BUY: {item['buy_link']}\n"
                 f"SELL: {item['sell_link']}\n"
                 f"TV: {item['tradingview_link']}\n"
