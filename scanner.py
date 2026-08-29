@@ -3,14 +3,16 @@ from core.loader import load_markets
 from core.spreads import (
     find_exchange_spreads,
     find_internal_spot_perp_spreads,
-    find_cross_spot_perp_spreads
+    find_external_spot_perp_spreads,
+    find_spot_spot_spreads,
 )
 
 from config import (
     TOP_N,
     SHOW_FUTURES_FUTURES,
     SHOW_INTERNAL_SPOT_PERP,
-    SHOW_CROSS_SPOT_PERP,
+    SHOW_EXTERNAL_SPOT_PERP,
+    SHOW_SPOT_SPOT,
     MARKET_SPOT,
     MARKET_FUTURES
 )
@@ -58,13 +60,29 @@ def main():
             )
 
 
-    if SHOW_CROSS_SPOT_PERP:
-        cross_spot_perp = find_cross_spot_perp_spreads(markets)
+    if SHOW_EXTERNAL_SPOT_PERP:
+        external_spot_perp = find_external_spot_perp_spreads(markets)
 
-        print(f"\nНайдено Cross Spot-Perp: {len(cross_spot_perp)}")
+        print(f"\nНайдено External Spot-Perp: {len(external_spot_perp)}")
         print("Топ возможностей:\n")
 
-        for item in cross_spot_perp[:TOP_N]:
+        for item in external_spot_perp[:TOP_N]:
+            print(
+                f"{item['coin']} | "
+                f"{format_direction(item)} | "
+                f"Spread: {item['spread']:.3f}%\n"
+                f"BUY: {item['buy_link']}\n"
+                f"SELL: {item['sell_link']}\n"
+                f"TV: {item['tradingview_link']}\n"
+            )
+
+    if SHOW_SPOT_SPOT:
+        spot_spot = find_spot_spot_spreads(markets)
+
+        print(f"\nНайдено Spot-Spot: {len(spot_spot)}")
+        print("Топ возможностей:\n")
+
+        for item in spot_spot[:TOP_N]:
             print(
                 f"{item['coin']} | "
                 f"{format_direction(item)} | "

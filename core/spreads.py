@@ -184,7 +184,7 @@ def find_internal_spot_perp_spreads(markets):
         reverse=True
     )
 
-def find_cross_spot_perp_spreads(markets):
+def find_external_spot_perp_spreads(markets):
 
     spreads = []
 
@@ -288,4 +288,51 @@ def find_cross_spot_perp_spreads(markets):
         [opp for opp in spreads if is_opportunity_visible(opp)],
         key=lambda x: x["spread"],
         reverse=True
+    )
+
+
+def find_spot_spot_spreads(markets):
+    """Find opportunities between spot markets on different exchanges."""
+    spreads = []
+    exchanges = list(markets.keys())
+
+    for buy_exchange in exchanges:
+        for sell_exchange in exchanges:
+            if buy_exchange == sell_exchange:
+                continue
+
+            buy_market = markets[buy_exchange]["spot"]
+            sell_market = markets[sell_exchange]["spot"]
+
+            for symbol in set(buy_market) & set(sell_market):
+                buy_data = buy_market[symbol]
+                sell_data = sell_market[symbol]
+                spread = calc_spread(buy_data["ask"], sell_data["bid"])
+
+                if THRESHOLD < spread <= MAX_SPREAD:
+                    spreads.append({
+                        "coin": symbol,
+                        "buy_exchange": buy_exchange,
+                        "sell_exchange": sell_exchange,
+                        "buy_market": MARKET_SPOT,
+                        "sell_market": MARKET_SPOT,
+                        "spread": spread,
+                        "buy": buy_data["ask"],
+                        "sell": sell_data["bid"],
+                        "buy_link": buy_exchange.spot_link(symbol),
+                        "sell_link": sell_exchange.spot_link(symbol),
+                        # Для Spot-Spot обе котировки должны быть спотовыми.
+                        "tradingview_link": make_tradingview_link(
+                            buy_exchange,
+                            sell_exchange,
+                            symbol,
+                            buy_is_spot=True,
+                            sell_is_spot=True,
+                        ),
+                    })
+
+    return sorted(
+        [opp for opp in spreads if is_opportunity_visible(opp)],
+        key=lambda x: x["spread"],
+        reverse=True,
     )
