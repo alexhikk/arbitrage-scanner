@@ -4,7 +4,59 @@ from config import (
     MARKET_FUTURES,
     MARKET_SPOT,
     VIEW_RESULTS,
+    MIN_FUNDING_RATE,
+    MIN_FUNDING_TIME,
 )
+import time
+
+
+def _funding_time_seconds(value):
+    """Convert ЧЧ:ММ[:СС] funding threshold to seconds."""
+    parts = [int(part) for part in str(value).split(":")]
+    if len(parts) == 2:
+        hours, minutes = parts
+        seconds = 0
+    elif len(parts) == 3:
+        hours, minutes, seconds = parts
+    else:
+        raise ValueError("MIN_FUNDING_TIME должен быть в формате ЧЧ:ММ")
+
+    if hours < 0 or not 0 <= minutes < 60 or not 0 <= seconds < 60:
+        raise ValueError("Некорректное значение MIN_FUNDING_TIME")
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def filter_futures_by_funding(markets, now=None):
+    """Leave only futures symbols matching the configured funding filters."""
+    min_rate = max(0.0, float(MIN_FUNDING_RATE)) / 100
+    max_remaining = _funding_time_seconds(MIN_FUNDING_TIME)
+    current_time = time.time() if now is None else now
+    filtered_markets = {}
+
+    for exchange, data in markets.items():
+        filtered_futures = {}
+        for symbol, quote in data.get("futures", {}).items():
+            funding = quote.get("funding")
+            if not funding:
+                continue
+
+            try:
+                rate = abs(float(funding["rate"]))
+                next_time = float(funding["next_time"]) / 1000
+            except (KeyError, TypeError, ValueError):
+                continue
+
+            remaining = next_time - current_time
+            if rate < min_rate or remaining < 0 or remaining > max_remaining:
+                continue
+            filtered_futures[symbol] = quote
+
+        filtered_markets[exchange] = {
+            **data,
+            "futures": filtered_futures,
+        }
+
+    return filtered_markets
 
 
 def is_opportunity_visible(opp: dict) -> bool:

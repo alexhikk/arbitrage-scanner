@@ -6,6 +6,7 @@ from core.spreads import (
     find_internal_spot_perp_spreads,
     find_external_spot_perp_spreads,
     find_spot_spot_spreads,
+    filter_futures_by_funding,
 )
 
 from config import (
@@ -200,7 +201,7 @@ def format_opportunity_block(title, items):
 
 
 def main():
-    markets = load_markets()
+    markets = filter_futures_by_funding(load_markets())
     depth_cache = {}
     blocks = []
 

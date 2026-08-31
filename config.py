@@ -4,11 +4,16 @@ MARKET_SPOT = "S"
 THRESHOLD = 0.1
 MAX_SPREAD = 5
 
+# Минимальный модуль funding в процентах. 0 отключает фильтр по ставке.
+MIN_FUNDING_RATE = 0.5
+# Максимальное оставшееся время до funding. Формат: ЧЧ:ММ или ЧЧ:ММ:СС.
+MIN_FUNDING_TIME = "1:00"
+
 TOP_N = 5
 
 # Уровни стакана для вывода накопленного notional-объёма.
 # Например, (1, 2, 3, 4, 10) выведет s1, s2, s3, s4 и s10.
-DEPTH_LEVELS = (1, 2, 10)
+DEPTH_LEVELS = (1, 2)
 
 # 0 - false; 1 - true
 ENABLED_EXCHANGES = {
