@@ -5,31 +5,54 @@ from config import (
     MARKET_SPOT,
     VIEW_RESULTS,
     MIN_FUNDING_RATE,
-    MIN_FUNDING_TIME,
+    FUNDING_TIME,
 )
+import re
 import time
 
 
 def _funding_time_seconds(value):
-    """Convert ЧЧ:ММ[:СС] funding threshold to seconds."""
-    parts = [int(part) for part in str(value).split(":")]
+    """Преобразовать ЧЧ:ММ[:СС] в секунды."""
+    try:
+        parts = [int(part) for part in str(value).split(":")]
+    except ValueError as error:
+        raise ValueError("FUNDING_TIME должен быть в формате ЧЧ:ММ") from error
+
     if len(parts) == 2:
         hours, minutes = parts
         seconds = 0
     elif len(parts) == 3:
         hours, minutes, seconds = parts
     else:
-        raise ValueError("MIN_FUNDING_TIME должен быть в формате ЧЧ:ММ")
+        raise ValueError("FUNDING_TIME должен быть в формате ЧЧ:ММ")
 
     if hours < 0 or not 0 <= minutes < 60 or not 0 <= seconds < 60:
-        raise ValueError("Некорректное значение MIN_FUNDING_TIME")
+        raise ValueError("Некорректное значение FUNDING_TIME")
     return hours * 3600 + minutes * 60 + seconds
+
+
+def _funding_time_range(value):
+    pattern = r"^\s*(\d+(?::\d{2}){1,2})\s*(>=|>)\s*x\s*(<=|<)\s*(\d+(?::\d{2}){1,2})\s*$"
+    match = re.fullmatch(pattern, str(value))
+    if not match:
+        raise ValueError(
+            'FUNDING_TIME должен быть в формате "00:00 > x < 24:00"'
+        )
+
+    lower_text, lower_operator, upper_operator, upper_text = match.groups()
+    lower = _funding_time_seconds(lower_text)
+    upper = _funding_time_seconds(upper_text)
+    if lower > upper:
+        raise ValueError("Нижняя граница FUNDING_TIME больше верхней")
+    return lower, lower_operator, upper_operator, upper
 
 
 def filter_futures_by_funding(markets, now=None):
     """Leave only futures symbols matching the configured funding filters."""
     min_rate = max(0.0, float(MIN_FUNDING_RATE)) / 100
-    max_remaining = _funding_time_seconds(MIN_FUNDING_TIME)
+    min_remaining, lower_operator, upper_operator, max_remaining = (
+        _funding_time_range(FUNDING_TIME)
+    )
     current_time = time.time() if now is None else now
     filtered_markets = {}
 
@@ -47,7 +70,17 @@ def filter_futures_by_funding(markets, now=None):
                 continue
 
             remaining = next_time - current_time
-            if rate < min_rate or remaining < 0 or remaining > max_remaining:
+            lower_matches = (
+                remaining > min_remaining
+                if lower_operator == ">"
+                else remaining >= min_remaining
+            )
+            upper_matches = (
+                remaining < max_remaining
+                if upper_operator == "<"
+                else remaining <= max_remaining
+            )
+            if rate < min_rate or not lower_matches or not upper_matches:
                 continue
             filtered_futures[symbol] = quote
 
