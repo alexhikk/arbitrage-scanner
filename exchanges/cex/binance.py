@@ -218,6 +218,7 @@ class Binance(Exchange):
             return {
                 "bids": [[float(price), float(quantity)] for price, quantity in data.get("bids", [])],
                 "asks": [[float(price), float(quantity)] for price, quantity in data.get("asks", [])],
+                "last_update_id": data.get("lastUpdateId"),
             }
         except (TypeError, ValueError):
             return {"bids": [], "asks": []}

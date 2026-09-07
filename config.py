@@ -8,7 +8,7 @@ MAX_SPREAD = 5
 MIN_FUNDING_RATE = 0
 # Диапазон оставшегося времени до funding.
 # Варианты: "00:00 > x < 24:00" или "00:00 >= x <= 24:00".
-FUNDING_TIME = "1:00 > x <= 6:00"
+FUNDING_TIME = "0:00 > x <= 24:00"
 
 TOP_N = 5
 
@@ -62,3 +62,17 @@ SHOW_FUTURES_FUTURES = True
 SHOW_INTERNAL_SPOT_PERP = True
 SHOW_EXTERNAL_SPOT_PERP = True
 SHOW_SPOT_SPOT = True
+
+# Real-time market data mode. WebSocket is implemented for Binance and Bybit;
+# other enabled exchanges continue using the existing REST snapshot path.
+REALTIME_ENABLED = 1 # 1 - WS / 0 - REST
+REALTIME_STARTUP_SECONDS = 5
+REALTIME_REFRESH_SECONDS = 1.0
+# Bybit public orderbook supports levels 1/50/200/1000. Keep at least 50 so
+# user-configured s2/s3/... values are available without another REST call.
+REALTIME_DEPTH_LEVELS = max(50, max(DEPTH_LEVELS))
+REALTIME_DB_PATH = "realtime_market.db"
+REALTIME_STORAGE_ENABLED = True
+REALTIME_PERSIST_INTERVAL_SECONDS = 1.0
+# 0 means subscribe to every symbol selected during the initial REST bootstrap.
+REALTIME_MAX_SYMBOLS_PER_MARKET = 0

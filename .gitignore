@@ -7,3 +7,6 @@ build/
 .env
 .venv/
 venv/
+realtime_market.db
+realtime_market.db-shm
+realtime_market.db-wal

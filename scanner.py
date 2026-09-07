@@ -18,8 +18,17 @@ from config import (
     MARKET_SPOT,
     MARKET_FUTURES,
     DEPTH_LEVELS,
+    REALTIME_ENABLED,
+    REALTIME_STARTUP_SECONDS,
+    REALTIME_REFRESH_SECONDS,
+    REALTIME_DB_PATH,
+    REALTIME_STORAGE_ENABLED,
+    REALTIME_PERSIST_INTERVAL_SECONDS,
+    REALTIME_MAX_SYMBOLS_PER_MARKET,
 )
 import time
+from core.realtime import RealtimeGateway
+from core.storage import SQLiteStore
 
 
 def format_funding(funding, exchange_name):
@@ -85,6 +94,10 @@ def enrich_volume_data(items, depth_cache):
             exchange = item[f"{side}_exchange"]
             market_type = "spot" if market == MARKET_SPOT else "futures"
             key = (exchange.name, market_type, item["coin"])
+
+            embedded_depth = item[f"{side}_data"].get("depth")
+            if embedded_depth:
+                depth_cache[key] = embedded_depth
 
             if key not in depth_cache and key not in requests:
                 requests[key] = (exchange, item["coin"], market_type)
@@ -230,5 +243,62 @@ def main():
     print("\n\n".join(blocks))
 
 
+def realtime_main():
+    """Run the scanner from Binance/Bybit WebSocket state."""
+    bootstrap = load_markets()
+    subscription_markets = filter_futures_by_funding(bootstrap)
+    gateway = RealtimeGateway(
+        subscription_markets,
+        max_symbols=REALTIME_MAX_SYMBOLS_PER_MARKET,
+    )
+    gateway.start()
+    print(
+        f"Realtime WebSocket запущен. Ожидание первичных snapshot: "
+        f"{REALTIME_STARTUP_SECONDS} сек."
+    )
+    time.sleep(REALTIME_STARTUP_SECONDS)
+
+    store = SQLiteStore(REALTIME_DB_PATH) if REALTIME_STORAGE_ENABLED else None
+    depth_cache = {}
+    last_persist = 0.0
+    try:
+        while True:
+            current_markets = gateway.snapshot()
+            # REST-only exchanges, if enabled, remain available from bootstrap.
+            for exchange, data in bootstrap.items():
+                if exchange.name not in ("Binance", "Bybit"):
+                    current_markets.setdefault(exchange, data)
+
+            filtered_markets = filter_futures_by_funding(current_markets)
+            blocks = []
+            comparisons = [
+                (SHOW_FUTURES_FUTURES, "Futures-Futures", find_exchange_spreads),
+                (SHOW_INTERNAL_SPOT_PERP, "Internal Spot-Perp", find_internal_spot_perp_spreads),
+                (SHOW_EXTERNAL_SPOT_PERP, "External Spot-Perp", find_external_spot_perp_spreads),
+                (SHOW_SPOT_SPOT, "Spot-Spot", find_spot_spot_spreads),
+            ]
+            for enabled, title, finder in comparisons:
+                if not enabled:
+                    continue
+                items = finder(filtered_markets)
+                enrich_volume_data(items, depth_cache)
+                blocks.append((title, items))
+
+            output = [format_opportunity_block(title, items) for title, items in blocks]
+            print("\n\n".join(output))
+
+            now = time.time()
+            if store and now - last_persist >= REALTIME_PERSIST_INTERVAL_SECONDS:
+                store.save_markets(current_markets)
+                store.save_opportunities(blocks)
+                last_persist = now
+            time.sleep(REALTIME_REFRESH_SECONDS)
+    except KeyboardInterrupt:
+        print("\nRealtime WebSocket остановлен")
+    finally:
+        if store:
+            store.close()
+
+
 if __name__ == "__main__":
-    main()
+    realtime_main() if REALTIME_ENABLED else main()
